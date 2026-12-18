@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Descargar la última versión
+    url: https://github.com/Keita010/sinaloa-rush/releases/latest
+    about: Consulta el APK más reciente antes de reportar un problema.

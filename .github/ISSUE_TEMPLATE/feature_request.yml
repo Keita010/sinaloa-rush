@@ -1,0 +1,25 @@
+name: Sugerir una mejora
+description: Propón una idea para el juego o para el repositorio.
+labels: [enhancement]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Qué te gustaría añadir o cambiar
+    validations:
+      required: true
+
+  - type: textarea
+    id: reason
+    attributes:
+      label: Por qué sería útil
+      description: Cuenta qué problema resolvería o cómo mejoraría la experiencia.
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternativas que consideraste
+  - type: textarea
+    id: extra
+    attributes:
+      label: Contexto adicional

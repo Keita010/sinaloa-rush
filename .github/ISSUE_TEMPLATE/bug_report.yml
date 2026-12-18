@@ -1,0 +1,62 @@
+name: Reportar un error
+description: Cuéntanos qué falló para poder reproducirlo y corregirlo.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por tomarte el tiempo de reportar un problema. Antes de enviar el reporte, revisa si ya existe un issue abierto con el mismo fallo.
+
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Sinaloa Rush
+      description: La versión que aparece en el nombre del APK o en el release.
+      placeholder: 1.0.0
+    validations:
+      required: true
+
+  - type: input
+    id: device
+    attributes:
+      label: Dispositivo y versión de Android
+      placeholder: "Ejemplo: Moto G, Android 13"
+    validations:
+      required: true
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Qué ocurrió
+      description: Describe el fallo de la forma más concreta que puedas.
+    validations:
+      required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Pasos para reproducirlo
+      value: |
+        1. Abrir el juego
+        2. ...
+        3. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Qué esperabas que pasara
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: Capturas, video o registros
+      description: Si puedes adjuntar una captura o video del fallo, ayuda mucho.
+  - type: textarea
+    id: extra
+    attributes:
+      label: Información adicional
+      description: Cualquier detalle que ayude a entender el contexto.

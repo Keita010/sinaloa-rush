@@ -1,0 +1,15 @@
+# Godot 4+ specific ignores
+.godot/
+/android/
+
+# Build artifacts
+*.apk
+*.apk.idsig
+*.aab
+/build/
+/export/
+
+# Local credentials
+*.keystore
+*.jks
+*.pass
