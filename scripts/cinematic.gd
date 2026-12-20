@@ -15,7 +15,10 @@ var start_ms := 0
 
 
 func _ready() -> void:
+	theme = UITheme.build()
 	start_ms = Time.get_ticks_msec()
+	var touch := OS.has_feature("mobile")
+	skip_label.text = "Toca para omitir" if touch else "Clic para omitir"
 	skip_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	skip_label.set_anchors_and_offsets_preset(
 		Control.PRESET_BOTTOM_WIDE,

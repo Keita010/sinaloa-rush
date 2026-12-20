@@ -1,8 +1,13 @@
 class_name PowerUpIcon
 extends Control
 
-const OUTLINE := Color("1b1d2a")
-const OUTLINE_W := 3.5
+const OUTLINE := Color("101820")
+const OUTLINE_W := 4.0
+const ROAD_WHITE := Color("F5F1E6")
+const ASPHALT_LIGHT := Color("243B4A")
+const WARNING_YELLOW := Color("FFC43D")
+const PIRATE_RED := Color("E63946")
+const SIGN_GREEN := Color("0B6E4F")
 
 var kind := "magnet"
 var time := 0.0
@@ -41,7 +46,7 @@ func _fill_parts(parts: Array) -> void:
 
 
 func _draw_fork() -> void:
-	var silver := Color("e8ecf1")
+	var silver := ROAD_WHITE
 	var parts := []
 	for i in 4:
 		var x0 := -17.5 + i * 10.0
@@ -83,13 +88,13 @@ func _draw_chili() -> void:
 	left.append_array(right)
 
 	var parts := []
-	parts.append([left, Color("e63946")])
+	parts.append([left, PIRATE_RED])
 	parts.append([PackedVector2Array([
 		Vector2(-26, -31), Vector2(-11, -31), Vector2(-13, -24), Vector2(-24, -24),
-	]), Color("3fa34d")])
+	]), SIGN_GREEN])
 	parts.append([PackedVector2Array([
 		Vector2(-21, -30), Vector2(-16, -30), Vector2(-9, -43), Vector2(-14, -44),
-	]), Color("3fa34d")])
+	]), SIGN_GREEN])
 	_fill_parts(parts)
 
 	var hl := PackedVector2Array()
@@ -103,22 +108,22 @@ func _draw_truck() -> void:
 	var parts := []
 	parts.append([PackedVector2Array([
 		Vector2(-44, -6), Vector2(44, -6), Vector2(44, 14), Vector2(-44, 14),
-	]), Color("4a5560")])
+	]), ROAD_WHITE])
 	parts.append([PackedVector2Array([
 		Vector2(-28, -6), Vector2(-22, -24), Vector2(18, -24), Vector2(30, -6),
-	]), Color("5d6a76")])
+	]), ROAD_WHITE])
 	parts.append([PackedVector2Array([
 		Vector2(-22, -9), Vector2(-18, -21), Vector2(-3, -21), Vector2(-3, -9),
-	]), Color("a9d6f5")])
+	]), ASPHALT_LIGHT])
 	parts.append([PackedVector2Array([
 		Vector2(1, -9), Vector2(1, -21), Vector2(15, -21), Vector2(23, -9),
-	]), Color("a9d6f5")])
+	]), ASPHALT_LIGHT])
 	parts.append([PackedVector2Array([
 		Vector2(38, -2), Vector2(44, -2), Vector2(44, 5), Vector2(38, 5),
-	]), Color("ffd23f")])
+	]), WARNING_YELLOW])
 	_fill_parts(parts)
 
 	for x in [-26.0, 26.0]:
 		draw_circle(Vector2(x, 15), 12.5, OUTLINE)
-		draw_circle(Vector2(x, 15), 9.0, Color("23262e"))
-		draw_circle(Vector2(x, 15), 4.0, Color("c3c8cf"))
+		draw_circle(Vector2(x, 15), 9.0, ASPHALT_LIGHT)
+		draw_circle(Vector2(x, 15), 4.0, WARNING_YELLOW)

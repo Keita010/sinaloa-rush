@@ -26,6 +26,7 @@ const ROCK_X := Vector2(8.0, 13.0)
 const ROCK_SCALE := Vector2(0.7, 1.3)
 
 @export var player: Node3D
+@export var pools: PoolSet
 @export var arch_scene: PackedScene
 @export var mazatlan_sign_scene: PackedScene
 @export var stop_sign_scene: PackedScene
@@ -46,16 +47,14 @@ var rocks_pool: ObjectPool
 
 func _ready() -> void:
 	next_stop = randf_range(STOP_SIGN_INTERVAL.x, STOP_SIGN_INTERVAL.y)
+	if pools == null:
+		pools = PoolSet.new()
+		pools.name = "Pools"
+		add_child(pools)
 	if palm_scene:
-		palm_pool = ObjectPool.new()
-		palm_pool.name = "PalmPool"
-		add_child(palm_pool)
-		palm_pool.setup(palm_scene, 6)
+		palm_pool = pools.register(PoolSet.PALM_KEY, palm_scene, 6)
 	if rocks_scene:
-		rocks_pool = ObjectPool.new()
-		rocks_pool.name = "RocksPool"
-		add_child(rocks_pool)
-		rocks_pool.setup(rocks_scene, 4)
+		rocks_pool = pools.register(PoolSet.ROCKS_KEY, rocks_scene, 4)
 
 
 func _process(_delta: float) -> void:
@@ -73,7 +72,7 @@ func _process(_delta: float) -> void:
 		var s: float = e["start"]
 		if horizon < s - MAZATLAN_SIGN_BEFORE:
 			break
-		if e["def"]["name"] == "Mazatlán":
+		if e["def"].get("id", "") == ZoneCatalog.MAZATLAN_ID:
 			_spawn(mazatlan_sign_scene, SIGN_X, s - MAZATLAN_SIGN_BEFORE, SIGN_ROTATION, SIGN_SCALE)
 		sign_idx += 1
 
@@ -95,7 +94,7 @@ func _process(_delta: float) -> void:
 		var s: float = e["start"]
 		if horizon < s:
 			break
-		if e["def"]["name"] == "Mazatlán":
+		if e["def"].get("id", "") == ZoneCatalog.MAZATLAN_ID:
 			_spawn(toll_scene, 0.0, s, TOLL_ROTATION, TOLL_SCALE)
 		toll_idx += 1
 

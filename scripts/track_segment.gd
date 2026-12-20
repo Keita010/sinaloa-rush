@@ -6,10 +6,8 @@ const LANE_WIDTH := 2.0
 const SUSHI_HEIGHT := 0.8
 const JUMP_SUSHI_HEIGHT := 2.4
 const POWERUP_HEIGHT := 1.0
-# Pesos por tipo: tenedor, chile y camioneta; la camioneta no sale suelta.
-const POWERUP_WEIGHTS := [50.0, 50.0, 0.0]
-const FLY_POWERUP_TYPE := 2
-const FLY_POWERUP_Z := -2.0
+# Pesos por tipo desde el catálogo único: tenedor, chile y camioneta.
+const POWERUP_WEIGHTS := PowerUps.SPAWN_WEIGHTS
 # CajaTrailer, CajaBimbo y camión; repetido para que el camión salga más.
 const BLOCK_TYPES := [2, 3, 4, 4]
 
@@ -70,7 +68,7 @@ func build(
 
 	var powerup_idx := -1 if fly else _pick_powerup_slot(placements, powerup_chance)
 	if fly:
-		_spawn_powerup((randi_range(0, 2) - 1) * LANE_WIDTH, FLY_POWERUP_Z, FLY_POWERUP_TYPE)
+		_spawn_powerup((randi_range(0, 2) - 1) * LANE_WIDTH, -2.0, PowerUps.FLY)
 	for i in placements.size():
 		var pl := placements[i]
 		var x := (int(pl["lane"]) - 1) * LANE_WIDTH
@@ -95,6 +93,9 @@ func recycle() -> void:
 
 
 func _spawn_sushi(x: float, y: float, z: float) -> void:
+	if _sushi_pool == null:
+		push_warning("TrackSegment: no hay pool de sushi")
+		return
 	var s := _sushi_pool.acquire()
 	s.global_position = to_global(Vector3(x, y, z))
 
@@ -109,8 +110,12 @@ func _spawn_obstacle(type: int, x: float, z: float) -> void:
 	_items.append(o)
 
 
-func _spawn_powerup(x: float, z: float, type := -1) -> void:
-	var pool := _powerup_pools[type if type >= 0 else _pick_powerup_type()]
+func _spawn_powerup(x: float, z: float, id := "") -> void:
+	var index := PowerUps.index_of(id) if id != "" else _pick_powerup_type()
+	if index < 0 or index >= _powerup_pools.size() or _powerup_pools[index] == null:
+		push_warning("TrackSegment: no hay pool para el power-up '%s'" % id)
+		return
+	var pool := _powerup_pools[index]
 	var p := pool.acquire()
 	p.global_position = to_global(Vector3(x, POWERUP_HEIGHT, z))
 	_items.append(p)
@@ -132,11 +137,13 @@ func _pick_powerup_slot(placements: Array[Dictionary], chance: float) -> int:
 
 func _pick_powerup_type() -> int:
 	var total := 0.0
-	for w in POWERUP_WEIGHTS:
+	for w in PowerUps.SPAWN_WEIGHTS:
 		total += w
+	if total <= 0.0:
+		return 0
 	var roll := randf() * total
-	for i in POWERUP_WEIGHTS.size():
-		roll -= POWERUP_WEIGHTS[i]
+	for i in PowerUps.SPAWN_WEIGHTS.size():
+		roll -= PowerUps.SPAWN_WEIGHTS[i]
 		if roll <= 0.0:
 			return i
 	return 0

@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://clvbf5yjne8l4" path="res://scripts/cinematic.gd" id="1_wf333"]
 [ext_resource type="VideoStream" uid="uid://c2j0au0klm3gb" path="res://assets/video/Cinemática-Sinaloa-Rush.ogv" id="2_t110l"]
-[ext_resource type="FontFile" uid="uid://b8pwq8qwnxcdv" path="res://assets/fonts/Fuente.ttf" id="3_t110l"]
 
 [node name="Cinematic" type="Control" unique_id=481879693]
 layout_mode = 3
@@ -42,6 +41,6 @@ offset_left = 365.0
 offset_top = 1752.0
 offset_right = 754.0
 offset_bottom = 1844.0
-theme_override_fonts/font = ExtResource("3_t110l")
-theme_override_font_sizes/font_size = 100
+theme_type_variation = &"OverlayLabel"
 text = "Clic para omitir"
+horizontal_alignment = 1

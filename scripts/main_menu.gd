@@ -11,6 +11,7 @@ extends Control
 
 
 func _ready() -> void:
+	theme = UITheme.build()
 	best_label.text = "MEJOR PUNTUACIÓN: %d" % GameManager.best_score
 	move_child(dim, -1)
 	move_child(settings_menu, -1)
@@ -39,7 +40,7 @@ func _on_play_pressed() -> void:
 
 func _on_settings_pressed() -> void:
 	dim.show()
-	settings_menu.show()
+	settings_menu.open()
 
 
 func _on_settings_visibility_changed() -> void:
@@ -48,3 +49,11 @@ func _on_settings_visibility_changed() -> void:
 
 func _on_quit_pressed() -> void:
 	get_tree().quit()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if settings_menu.visible:
+			settings_menu.close()
+		else:
+			get_tree().quit()

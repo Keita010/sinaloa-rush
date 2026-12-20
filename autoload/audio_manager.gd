@@ -42,6 +42,22 @@ func _ready() -> void:
 		else:
 			push_warning("Falta el sonido: " + path)
 
+	GameManager.sushi_collected.connect(_on_sushi_collected)
+	GameManager.player_hit.connect(_on_player_hit)
+	GameManager.powerup_started.connect(_on_powerup_started)
+
+
+func _on_sushi_collected(_total: int, combo: int) -> void:
+	play("sushi", 0.02, minf(combo * 0.03, 0.5))
+
+
+func _on_player_hit() -> void:
+	play("hit")
+
+
+func _on_powerup_started(type: String) -> void:
+	play(PowerUps.sfx(type))
+
 
 func play(sound: String, pitch_variation := 0.0, pitch_offset := 0.0) -> void:
 	if not streams.has(sound):

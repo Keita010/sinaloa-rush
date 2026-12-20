@@ -16,6 +16,8 @@
 [ext_resource type="Script" uid="uid://boybo633ppjdh" path="res://scripts/zone_manager.gd" id="13_trceg"]
 [ext_resource type="Script" uid="uid://dhdfnsh5umuwi" path="res://scripts/backdrop.gd" id="14_a8y0u"]
 [ext_resource type="PackedScene" uid="uid://ct4h6dxmrnseq" path="res://assets/models/Mazatlán/PiedrasMusgo.glb" id="14_muem4"]
+[ext_resource type="Script" uid="uid://bl15mf1a7aurh" path="res://scripts/game_root.gd" id="15_gameroot"]
+[ext_resource type="Script" uid="uid://c624ly2qrk81t" path="res://scripts/core/pool_set.gd" id="16_poolset"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_iun3i"]
 sky_top_color = Color(0.2901961, 0.5647059, 0.8509804, 1)
@@ -33,6 +35,7 @@ ambient_light_source = 3
 fog_light_color = Color(0.77254903, 0.8627451, 0.9254902, 1)
 
 [node name="main" type="Node3D" unique_id=1033060857]
+script = ExtResource("15_gameroot")
 
 [node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=2043043035]
 transform = Transform3D(0.8660254, 0.38302222, -0.32139382, 0, 0.64278764, 0.76604444, 0.5, -0.66341394, 0.5566704, 0, 0, 0)
@@ -47,22 +50,28 @@ keep_aspect = 0
 script = ExtResource("1_sugp2")
 target = NodePath("../player")
 
+[node name="Pools" type="Node" parent="." unique_id=1955000001]
+script = ExtResource("16_poolset")
+
 [node name="player" parent="." unique_id=64403835 instance=ExtResource("1_o5qli")]
 script = ExtResource("3_jyhfs")
+pools = NodePath("../Pools")
 
-[node name="TrackManager" type="Node3D" parent="." unique_id=1151748567 node_paths=PackedStringArray("player")]
+[node name="TrackManager" type="Node3D" parent="." unique_id=1151748567 node_paths=PackedStringArray("player", "pools")]
 script = ExtResource("4_jyhfs")
 segment_scene = ExtResource("5_tbgi4")
 player = NodePath("../player")
+pools = NodePath("../Pools")
 
 [node name="HUD" parent="." unique_id=208792864 instance=ExtResource("6_tefeu")]
 
 [node name="Chef" parent="." unique_id=235818177 node_paths=PackedStringArray("player") instance=ExtResource("7_o6xl0")]
 player = NodePath("../player")
 
-[node name="DecorManager" type="Node3D" parent="." unique_id=153931098 node_paths=PackedStringArray("player")]
+[node name="DecorManager" type="Node3D" parent="." unique_id=153931098 node_paths=PackedStringArray("player", "pools")]
 script = ExtResource("8_eb6dy")
 player = NodePath("../player")
+pools = NodePath("../Pools")
 arch_scene = ExtResource("9_trceg")
 mazatlan_sign_scene = ExtResource("10_a8y0u")
 stop_sign_scene = ExtResource("11_jkv2x")
@@ -70,8 +79,9 @@ palm_scene = ExtResource("12_jbj1t")
 toll_scene = ExtResource("13_jbj1t")
 rocks_scene = ExtResource("14_muem4")
 
-[node name="ZoneManager" type="Node" parent="." unique_id=1809619373]
+[node name="ZoneManager" type="Node" parent="." unique_id=1809619373 node_paths=PackedStringArray("world_environment")]
 script = ExtResource("13_trceg")
+world_environment = NodePath("../WorldEnvironment")
 
 [node name="Backdrop" type="Node3D" parent="." unique_id=822485151]
 script = ExtResource("14_a8y0u")

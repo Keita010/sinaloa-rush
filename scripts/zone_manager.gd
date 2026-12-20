@@ -5,29 +5,10 @@ const TRANSITION_LENGTH := 60.0
 const PREPARE_DISTANCE := 300.0
 const SKY_LOOKAHEAD := 60.0
 
-# Las zonas alternan Campo y Mazatlán en tramos de largo aleatorio.
-const FIRST_CAMPO_LENGTH := Vector2(640.0, 960.0)
-const CAMPO_LENGTH := Vector2(480.0, 880.0)
-const MAZATLAN_LENGTH := Vector2(400.0, 720.0)
-const LENGTH_STEP := 40.0
-const SCHEDULE_MARGIN := 1500.0
-
-const CAMPO := {
-	"name": "Campo", "announce": false, "style": "campo",
-	"palms": false, "grass_density": 1.0,
-	"ground": Color(0.354, 0.627, 0.191), "grass": Color(0.24, 0.50, 0.14),
-	"sky_top": Color(0.2901961, 0.5647059, 0.8509804),
-	"sky_horizon": Color(0.77254903, 0.8627451, 0.9254902),
-	"sky_ground": Color(0.41960785, 0.56078434, 0.3529412),
-}
-const MAZATLAN := {
-	"name": "Mazatlán", "announce": true, "style": "mazatlan",
-	"palms": true, "grass_density": 0.3,
-	"ground": Color("e8d3a2"), "grass": Color("c8a96a"),
-	"sky_top": Color("3d9be0"), "sky_horizon": Color("ffeccc"), "sky_ground": Color("e0c994"),
-	"road": "maza",
-	"rocks": true,
-}
+# Las definiciones y el calendario viven en ZoneCatalog y ZoneSchedule; aquí se
+# conservan los alias y la API estática que usa el resto del juego.
+const CAMPO := ZoneCatalog.CAMPO
+const MAZATLAN := ZoneCatalog.MAZATLAN
 
 const ZONE_SHADER_CODE := """
 shader_type spatial;
@@ -73,7 +54,7 @@ void fragment() {
 static var _shader: Shader
 static var _ground_mat: ShaderMaterial
 static var _grass_mat: ShaderMaterial
-static var _sched: Array[Dictionary] = []
+static var _schedule: ZoneSchedule
 
 var _current := 0
 var _prepared := false
@@ -83,46 +64,22 @@ var _sky: ProceduralSkyMaterial
 var _env: Environment
 
 
+static func _get_schedule() -> ZoneSchedule:
+	if _schedule == null:
+		_schedule = ZoneSchedule.new()
+	return _schedule
+
+
 static func zone_at(distance: float) -> Dictionary:
-	_ensure(distance)
-	for i in range(_sched.size() - 1, -1, -1):
-		if distance >= float(_sched[i]["start"]):
-			return _sched[i]["def"]
-	return _sched[0]["def"]
+	return _get_schedule().zone_at(distance)
 
 
 static func get_entry(i: int) -> Dictionary:
-	if _sched.is_empty():
-		_add_zone(CAMPO, FIRST_CAMPO_LENGTH, 0.0)
-	while _sched.size() <= i:
-		_add_next()
-	return _sched[i]
+	return _get_schedule().get_entry(i)
 
 
 static func reset_schedule() -> void:
-	_sched.clear()
-	_ensure(0.0)
-
-
-static func _ensure(distance: float) -> void:
-	if _sched.is_empty():
-		_add_zone(CAMPO, FIRST_CAMPO_LENGTH, 0.0)
-	while float(_sched[_sched.size() - 1]["end"]) <= distance + SCHEDULE_MARGIN:
-		_add_next()
-
-
-static func _add_next() -> void:
-	var last: Dictionary = _sched[_sched.size() - 1]
-	var last_def: Dictionary = last["def"]
-	if last_def["style"] == "campo":
-		_add_zone(MAZATLAN, MAZATLAN_LENGTH, last["end"])
-	else:
-		_add_zone(CAMPO, CAMPO_LENGTH, last["end"])
-
-
-static func _add_zone(zone_def: Dictionary, length_range: Vector2, start: float) -> void:
-	var length := snappedf(randf_range(length_range.x, length_range.y), LENGTH_STEP)
-	_sched.append({"def": zone_def, "start": start, "end": start + length})
+	_get_schedule().reset()
 
 
 static func get_ground_material() -> ShaderMaterial:
@@ -156,8 +113,10 @@ static func _make_material(per_instance: bool, variation: float) -> ShaderMateri
 func _ready() -> void:
 	if player == null:
 		player = get_tree().get_first_node_in_group("player") as Node3D
+	if player == null:
+		player = get_tree().get_first_node_in_group("player") as Node3D
 	if world_environment == null:
-		world_environment = get_node_or_null("../WorldEnvironment") as WorldEnvironment
+		push_warning("ZoneManager: falta world_environment; no se aplicará cielo ni niebla")
 	if world_environment:
 		_env = world_environment.environment
 		if _env and _env.sky:

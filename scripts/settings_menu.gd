@@ -3,27 +3,47 @@ extends Control
 
 signal closed
 
-@onready var master_slider: HSlider = $VBoxContainer/MasterSlider
-@onready var music_slider: HSlider = $VBoxContainer/MusicSlider
-@onready var sfx_slider: HSlider = $VBoxContainer/SfxSlider
-@onready var back_button: Button = $VBoxContainer/BackButton
+@onready var master_slider: HSlider = $Center/Card/VBox/MasterSlider
+@onready var music_slider: HSlider = $Center/Card/VBox/MusicSlider
+@onready var sfx_slider: HSlider = $Center/Card/VBox/SfxSlider
+@onready var master_value: Label = $Center/Card/VBox/MasterHeader/MasterValue
+@onready var music_value: Label = $Center/Card/VBox/MusicHeader/MusicValue
+@onready var sfx_value: Label = $Center/Card/VBox/SfxHeader/SfxValue
+@onready var back_button: Button = $Center/Card/VBox/BackButton
 
 
 func _ready() -> void:
-	var bg := ColorRect.new()
-	bg.color = Color(0.08, 0.09, 0.14, 0.96)
-	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bg.mouse_filter = Control.MOUSE_FILTER_STOP
-	add_child(bg)
-	move_child(bg, 0)
+	theme = UITheme.build()
 	hide()
-	master_slider.value = SettingsManager.get_volume("Master")
-	music_slider.value = SettingsManager.get_volume("Music")
-	sfx_slider.value = SettingsManager.get_volume("SFX")
-	master_slider.value_changed.connect(func(v: float): SettingsManager.set_volume("Master", v))
-	music_slider.value_changed.connect(func(v: float): SettingsManager.set_volume("Music", v))
-	sfx_slider.value_changed.connect(func(v: float): SettingsManager.set_volume("SFX", v))
+	master_slider.set_value_no_signal(SettingsManager.get_volume("Master"))
+	music_slider.set_value_no_signal(SettingsManager.get_volume("Music"))
+	sfx_slider.set_value_no_signal(SettingsManager.get_volume("SFX"))
+	_update_value(master_value, master_slider.value)
+	_update_value(music_value, music_slider.value)
+	_update_value(sfx_value, sfx_slider.value)
+	master_slider.value_changed.connect(_on_master_changed)
+	music_slider.value_changed.connect(_on_music_changed)
+	sfx_slider.value_changed.connect(_on_sfx_changed)
 	back_button.pressed.connect(close)
+
+
+func _on_master_changed(value: float) -> void:
+	SettingsManager.set_volume("Master", value)
+	_update_value(master_value, value)
+
+
+func _on_music_changed(value: float) -> void:
+	SettingsManager.set_volume("Music", value)
+	_update_value(music_value, value)
+
+
+func _on_sfx_changed(value: float) -> void:
+	SettingsManager.set_volume("SFX", value)
+	_update_value(sfx_value, value)
+
+
+func _update_value(label: Label, value: float) -> void:
+	label.text = "%d%%" % roundi(value * 100.0)
 
 
 func open() -> void:

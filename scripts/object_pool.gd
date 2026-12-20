@@ -27,6 +27,8 @@ func acquire() -> Node3D:
 func release(item: Node3D) -> void:
 	if not is_instance_valid(item) or _free.has(item):
 		return
+	if not item.has_meta("pool") or item.get_meta("pool") != self:
+		return
 	_hide(item)
 	_free.append(item)
 

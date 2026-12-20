@@ -78,7 +78,8 @@ static func pick(
 	max_tier: int,
 	recent: Array,
 	allow_obstacles: bool,
-	allow_fly := true
+	allow_fly := true,
+	rng: RandomNumberGenerator = null
 ) -> Dictionary:
 	for avoid_recent in [true, false]:
 		var candidates: Array = []
@@ -100,7 +101,7 @@ static func pick(
 			total += w
 		if candidates.is_empty():
 			continue
-		var roll := randf() * total
+		var roll := (rng.randf() if rng != null else randf()) * total
 		for i in candidates.size():
 			roll -= weights[i]
 			if roll <= 0.0:

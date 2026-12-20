@@ -6,6 +6,7 @@ const POWERUP_SCENE := preload("res://scenes/collectibles/power_up.tscn")
 
 @export var segment_scene: PackedScene
 @export var player: Node3D
+@export var pools: PoolSet
 # Debe coincidir con TrackPatterns.ROWS * TrackPatterns.ROW_LENGTH.
 @export var segment_length := 40.0
 @export var segments_ahead := 4
@@ -29,17 +30,18 @@ var spawned := 0
 var sushi_pool: ObjectPool
 var obstacle_pools := {}
 var powerup_pools: Array[ObjectPool] = []
+var director: TrackDirector
 
 var _spare: Array[TrackSegment] = []
-var _recent: Array[String] = []
-var _hard_streak := 0
-var _since_fly := 99
-var _recent_fly: Array[String] = []
-var _fly_lock_until := 0.0
 
 
 func _ready() -> void:
 	add_to_group("track_manager")
+	if pools == null:
+		pools = PoolSet.new()
+		pools.name = "Pools"
+		add_child(pools)
+	director = TrackDirector.new(intro_segments, fly_cooldown, fly_lockout_distance)
 	GameManager.powerup_started.connect(_on_powerup_started)
 	next_z = segment_length
 
@@ -48,27 +50,15 @@ func _ready() -> void:
 			for e in TrackPatterns.validate(p):
 				push_error("Patrón '%s': %s" % [p["name"], e])
 
-	sushi_pool = _make_pool(SUSHI_SCENE, sushi_prewarm, "SushiPool")
+	sushi_pool = pools.register(PoolSet.SUSHI_KEY, SUSHI_SCENE, sushi_prewarm)
 	for t in 5:
-		var before := func(n: Node) -> void: n.set("type", t)
+		var before := (func(n: Node, p_type: int) -> void: n.set("type", p_type)).bind(t)
 		var amount := obstacle_prewarm if t < 2 else mini(obstacle_prewarm, 3)
-		obstacle_pools[t] = _make_pool(OBSTACLE_SCENE, amount, "ObstaclePool%d" % t, before)
-	for t in 3:
-		var before := func(n: Node) -> void: n.set("type", t)
-		powerup_pools.append(_make_pool(POWERUP_SCENE, powerup_prewarm, "PowerUpPool%d" % t, before))
-
-
-func _make_pool(
-	scene: PackedScene,
-	prewarm: int,
-	pool_name: String,
-	before_add := Callable()
-) -> ObjectPool:
-	var pool := ObjectPool.new()
-	pool.name = pool_name
-	add_child(pool)
-	pool.setup(scene, prewarm, before_add)
-	return pool
+		obstacle_pools[t] = pools.register(PoolSet.obstacle_key(t), OBSTACLE_SCENE, amount, before)
+	for id in PowerUps.IDS:
+		var index := PowerUps.index_of(id)
+		var before := (func(n: Node, p_type: int) -> void: n.set("type", p_type)).bind(index)
+		powerup_pools.append(pools.register(PowerUps.pool_key(id), POWERUP_SCENE, powerup_prewarm, before))
 
 
 func _process(_delta: float) -> void:
@@ -101,31 +91,10 @@ func _spawn_segment() -> void:
 	var dist := -next_z
 	var difficulty := GameManager.get_difficulty(dist)
 	var intro := spawned < intro_segments
-	# Tras 2 tramos difíciles seguidos, uno suave.
-	var max_tier := 0 if intro else (1 if _hard_streak >= 2 else 3)
-	# Los patrones densos (con camioneta) no salen en la intro ni seguidos.
-	var allow_fly := not intro and _since_fly >= fly_cooldown and dist >= _fly_lock_until
-	var recent_names := _recent + _recent_fly
-	var pattern := TrackPatterns.pick(
-		difficulty,
-		max_tier,
-		recent_names,
-		not intro,
-		allow_fly
-	)
-	var is_fly: bool = pattern.get("fly", false)
-	_since_fly = 0 if is_fly else _since_fly + 1
-	if is_fly:
-		_recent_fly.append(pattern["name"])
-		if _recent_fly.size() > 4:
-			_recent_fly.pop_front()
-
-	_hard_streak = _hard_streak + 1 if int(pattern["tier"]) >= 2 else 0
-	_recent.append(pattern["name"])
-	if _recent.size() > 2:
-		_recent.pop_front()
-
-	var placements := TrackPatterns.build_placements(pattern, randf() < 0.5)
+	var choice := director.choose(difficulty, dist, spawned)
+	var pattern: Dictionary = choice["pattern"]
+	var is_fly: bool = choice["is_fly"]
+	var placements := TrackPatterns.build_placements(pattern, bool(choice["mirrored"]))
 	var zone := ZoneManager.zone_at(dist + segment_length * 0.5)
 	seg.build(placements, zone, 0.0 if intro else powerup_chance, is_fly)
 
@@ -135,5 +104,5 @@ func _spawn_segment() -> void:
 
 
 func _on_powerup_started(type: String) -> void:
-	if type == "fly" and player:
-		_fly_lock_until = -player.global_position.z + fly_lockout_distance
+	if player:
+		director.on_powerup_started(type, player.global_position.z)

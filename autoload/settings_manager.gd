@@ -1,30 +1,49 @@
 extends Node
 
 const SAVE_PATH := "user://settings.cfg"
+const DEFAULTS := {"Master": 1.0, "Music": 1.0, "SFX": 1.0}
 
-var volumes := {"Master": 1.0, "Music": 1.0, "SFX": 1.0}
+signal volume_changed(bus: String, value: float)
+
+var volumes := DEFAULTS.duplicate()
+var _store: SaveStore
 
 
 func _ready() -> void:
+	_store = SaveStore.new(SAVE_PATH)
 	_load()
 	for bus in volumes:
 		_apply(bus)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_PAUSED or what == NOTIFICATION_WM_CLOSE_REQUEST:
+		save()
+
+
 func set_volume(bus: String, value: float) -> void:
+	if not volumes.has(bus):
+		push_warning("Bus de audio desconocido: %s" % bus)
+		return
 	volumes[bus] = clampf(value, 0.0, 1.0)
 	_apply(bus)
+	volume_changed.emit(bus, volumes[bus])
 
 
 func get_volume(bus: String) -> float:
-	return volumes[bus]
+	return float(volumes.get(bus, 0.0))
 
 
 func save() -> void:
-	var cfg := ConfigFile.new()
-	for bus in volumes:
-		cfg.set_value("audio", bus, volumes[bus])
-	cfg.save(SAVE_PATH)
+	var err := _get_store().save_section("audio", volumes)
+	if err != OK:
+		push_warning("No se pudo guardar la configuración de audio (%s)" % error_string(err))
+
+
+func _get_store() -> SaveStore:
+	if _store == null:
+		_store = SaveStore.new(SAVE_PATH)
+	return _store
 
 
 func _apply(bus: String) -> void:
@@ -36,8 +55,10 @@ func _apply(bus: String) -> void:
 
 
 func _load() -> void:
-	var cfg := ConfigFile.new()
-	if cfg.load(SAVE_PATH) != OK:
-		return
-	for bus in volumes:
-		volumes[bus] = cfg.get_value("audio", bus, 1.0)
+	var data := _get_store().load_section("audio", DEFAULTS)
+	for bus in DEFAULTS:
+		var saved = data[bus]
+		if typeof(saved) in [TYPE_INT, TYPE_FLOAT]:
+			volumes[bus] = clampf(float(saved), 0.0, 1.0)
+		else:
+			volumes[bus] = DEFAULTS[bus]

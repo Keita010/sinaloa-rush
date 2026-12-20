@@ -1,80 +1,67 @@
 extends CanvasLayer
 
-@onready var label: Label = $SushiLabel
-@onready var game_over_panel: Control = $GameOverPanel
-@onready var retry_button: Button = $GameOverPanel/RetryButton
-@onready var score_label: Label = $ScoreLabel
-@onready var result_label: Label = $GameOverPanel/ResultLabel
-@onready var best_label: Label = $GameOverPanel/BestLabel
-@onready var chef_warning: Label = $ChefWarning
-@onready var powerup_label: Label = $PowerUpLabel
-
-@onready var pause_button: Button = $PauseButton
-@onready var pause_panel: Control = $PausePanel
-@onready var resume_button: Button = $PausePanel/ResumeButton
-@onready var restart_button: Button = $PausePanel/RestartButton
-@onready var main_menu_button: Button = $PausePanel/MainMenuButton
-
-@onready var settings_button: Button = $PausePanel/SettingsButton
-@onready var settings_menu: SettingsMenu = $SettingsMenu
-@onready var game_over_bg: Control = get_node_or_null("GameOverBackground")
-@onready var zone_label: Label = $ZoneLabel
-
-@onready var texture_rect_2: TextureRect = $TextureRect2
-@onready var texture_rect_3: TextureRect = $TextureRect3
-@onready var IconoSushi: Sprite2D = $IconoSushi
-
-
-const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
-const POWERUP_TYPES := ["magnet", "chili", "fly"]
-const ICON_SIZE := 100
+const ICON_SIZE := 84
 
 @export var sushi_icon: Texture2D
-@export var game_over_icon_size := 64
+@export var game_over_icon_size := 72
 
 @export_group("Game over")
 @export var hide_markers_on_game_over := true
 
+@onready var hud_root: Control = $HUDRoot
+@onready var top_bar: HBoxContainer = $HUDRoot/TopBar
+@onready var second_band: VBoxContainer = $HUDRoot/SecondBand
+@onready var label: Label = $HUDRoot/TopBar/SushiSign/SushiBox/SushiLabel
+@onready var score_label: Label = $HUDRoot/TopBar/ScoreSign/ScoreBox/ScoreLabel
+@onready var pause_button: Button = $HUDRoot/TopBar/PauseButton
+@onready var pause_overlay: Control = $HUDRoot/PauseOverlay
+@onready var resume_button: Button = $HUDRoot/PauseOverlay/PauseCenter/PausePanel/PauseVBox/ResumeButton
+@onready var restart_button: Button = $HUDRoot/PauseOverlay/PauseCenter/PausePanel/PauseVBox/RestartButton
+@onready var settings_button: Button = $HUDRoot/PauseOverlay/PauseCenter/PausePanel/PauseVBox/SettingsButton
+@onready var main_menu_button: Button = $HUDRoot/PauseOverlay/PauseCenter/PausePanel/PauseVBox/MainMenuButton
+@onready var settings_menu: SettingsMenu = $HUDRoot/SettingsMenu
+@onready var chef_warning: Control = $HUDRoot/SecondBand/WarningCenter/ChefWarning
+@onready var powerup_box: VBoxContainer = $HUDRoot/SecondBand/PowerupBox
+@onready var zone_banner: Control = $HUDRoot/ZoneCenter
+@onready var zone_label: Label = $HUDRoot/ZoneCenter/ZoneLabel
+@onready var game_over_overlay: Control = $HUDRoot/GameOverOverlay
+@onready var game_over_vbox: VBoxContainer = $HUDRoot/GameOverOverlay/GameOverCenter/GameOverPanel/GameOverVBox
+@onready var result_label: Label = $HUDRoot/GameOverOverlay/GameOverCenter/GameOverPanel/GameOverVBox/ResultLabel
+@onready var best_label: Label = $HUDRoot/GameOverOverlay/GameOverCenter/GameOverPanel/GameOverVBox/BestLabel
+@onready var retry_button: Button = $HUDRoot/GameOverOverlay/GameOverCenter/GameOverPanel/GameOverVBox/RetryButton
+@onready var game_over_menu_button: Button = $HUDRoot/GameOverOverlay/GameOverCenter/GameOverPanel/GameOverVBox/GameOverMenuButton
+
 var powerup_rows := {}
-var powerup_box: VBoxContainer
 var sushi_result_label: Label
 var zone_tween: Tween
 
 
 func _ready() -> void:
+	hud_root.theme = UITheme.build()
+
 	GameManager.sushi_changed.connect(_on_sushi_changed)
 	_on_sushi_changed(GameManager.sushis)
-
-	game_over_panel.hide()
-
-	if game_over_bg:
-		game_over_bg.hide()
-
+	GameFlow.paused_changed.connect(_on_paused_changed)
 	GameManager.game_over.connect(_on_game_over)
 
+	game_over_overlay.hide()
+	pause_overlay.hide()
+
 	retry_button.pressed.connect(_on_retry_pressed)
-
-	pause_panel.hide()
-
+	game_over_menu_button.pressed.connect(_on_main_menu_pressed)
 	pause_button.pressed.connect(_pause)
 	resume_button.pressed.connect(_resume)
 	restart_button.pressed.connect(_on_restart_pressed)
 	main_menu_button.pressed.connect(_on_main_menu_pressed)
-
-	$GameOverPanel/GameOverMenuButton.pressed.connect(_on_main_menu_pressed)
-
 	settings_button.pressed.connect(_on_settings_pressed)
-	settings_menu.closed.connect(pause_panel.show)
+	settings_menu.closed.connect(_on_settings_closed)
 
 	_build_powerup_rows()
 	_build_game_over_sushis()
 
-	zone_label.hide()
-	zone_label.modulate.a = 0.0
-
+	zone_banner.hide()
+	zone_banner.modulate.a = 0.0
 	GameManager.zone_changed.connect(_on_zone_changed)
-
-	MusicManager.play("game")
 
 
 func _on_sushi_changed(total: int) -> void:
@@ -85,7 +72,8 @@ func _build_game_over_sushis() -> void:
 	var row := HBoxContainer.new()
 	row.name = "SushisResultado"
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 12)
+	row.add_theme_constant_override("separation", 16)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
 	if sushi_icon:
 		var rect := TextureRect.new()
@@ -96,20 +84,21 @@ func _build_game_over_sushis() -> void:
 		rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(rect)
 
-	sushi_result_label = result_label.duplicate() as Label
+	sushi_result_label = Label.new()
 	sushi_result_label.name = "SushisCantidad"
+	sushi_result_label.theme_type_variation = &"GameOverValue"
 	sushi_result_label.text = "0"
-	sushi_result_label.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-
+	sushi_result_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(sushi_result_label)
 
-	game_over_panel.add_child(row)
-	game_over_panel.move_child(row, result_label.get_index() + 1)
+	game_over_vbox.add_child(row)
+	game_over_vbox.move_child(row, result_label.get_index() + 1)
 
 
 func _on_game_over() -> void:
-	MusicManager.stop()
-	zone_label.hide()
+	if zone_tween and zone_tween.is_valid():
+		zone_tween.kill()
+	zone_banner.hide()
 	pause_button.hide()
 
 	result_label.text = "Puntos: %d" % GameManager.get_score()
@@ -117,38 +106,33 @@ func _on_game_over() -> void:
 	best_label.text = "Mejor: %d" % GameManager.best_score
 
 	if hide_markers_on_game_over:
-		label.hide()
-		score_label.hide()
-		texture_rect_2.hide()
-		texture_rect_3.hide()
+		top_bar.hide()
+		second_band.hide()
 
 	await get_tree().create_timer(1.2).timeout
+	if not is_inside_tree():
+		return
 
-	if game_over_bg:
-		game_over_bg.show()
-
-	game_over_panel.show()
+	game_over_overlay.show()
 
 
 func _on_retry_pressed() -> void:
-	GameManager.reset()
-	get_tree().reload_current_scene()
+	GameFlow.restart_run()
 
 
 func _process(_delta: float) -> void:
-	score_label.text = "Puntos: %d" % GameManager.get_score()
+	score_label.text = "%d" % GameManager.get_score()
 
-	chef_warning.visible = GameManager.chef_close and not GameManager.is_game_over
-
-	if powerup_box == null:
-		return
+	chef_warning.visible = (
+		GameManager.chef_close
+		and not GameManager.is_game_over
+		and not get_tree().paused
+	)
 
 	powerup_box.visible = not get_tree().paused and not GameManager.is_game_over
-
 	for type in powerup_rows:
 		var active := GameManager.has_powerup(type)
 		powerup_rows[type]["row"].visible = active
-
 		if active:
 			powerup_rows[type]["label"].text = "%d s" % ceili(GameManager.get_time_left(type))
 
@@ -157,79 +141,80 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("pause"):
 		if settings_menu.visible:
 			settings_menu.close()
-		elif get_tree().paused:
-			_resume()
+		elif GameFlow.is_paused():
+			GameFlow.resume()
 		else:
-			_pause()
+			GameFlow.pause()
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_APPLICATION_FOCUS_OUT or what == NOTIFICATION_APPLICATION_PAUSED:
-		_pause()
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST:
+		if settings_menu.visible:
+			settings_menu.close()
+		elif GameFlow.is_paused():
+			GameFlow.resume()
+		elif GameManager.run_active and not GameManager.is_game_over:
+			GameFlow.pause()
 
 
 func _pause() -> void:
-	if GameManager.is_game_over or get_tree().paused:
-		return
-
-	get_tree().paused = true
-	MusicManager.pause()
-	pause_panel.show()
-	pause_button.hide()
+	GameFlow.pause()
 
 
 func _resume() -> void:
-	get_tree().paused = false
-	MusicManager.resume()
-	pause_panel.hide()
-	pause_button.show()
+	GameFlow.resume()
+
+
+func _on_paused_changed(paused: bool) -> void:
+	pause_overlay.visible = paused
+	if paused:
+		pause_button.hide()
+	elif not GameManager.is_game_over:
+		pause_button.show()
 
 
 func _on_restart_pressed() -> void:
-	MusicManager.resume()
-	get_tree().paused = false
-	GameManager.reset()
-	get_tree().reload_current_scene()
+	GameFlow.restart_run()
 
 
 func _on_main_menu_pressed() -> void:
-	get_tree().paused = false
-	GameManager.reset()
-	get_tree().change_scene_to_file(MENU_SCENE)
+	GameFlow.go_to_menu()
 
 
 func _on_settings_pressed() -> void:
-	pause_panel.hide()
+	pause_overlay.hide()
 	settings_menu.open()
 
 
+func _on_settings_closed() -> void:
+	if not GameManager.is_game_over:
+		pause_overlay.show()
+
+
 func _build_powerup_rows() -> void:
-	powerup_label.hide()
-
-	powerup_box = VBoxContainer.new()
-	var box := powerup_box
-
-	box.position = powerup_label.position
-	box.add_theme_constant_override("separation", 6)
-	add_child(box)
-
-	for type in POWERUP_TYPES:
-		var row := HBoxContainer.new()
-		row.add_theme_constant_override("separation", 10)
+	for type in PowerUps.IDS:
+		var row := PanelContainer.new()
+		row.name = "Row_" + type
+		row.theme_type_variation = &"PowerupRow"
 		row.visible = false
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-		row.add_child(PowerUpIcon.new(type, ICON_SIZE))
+		var box := HBoxContainer.new()
+		box.add_theme_constant_override("separation", 14)
+		box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		row.add_child(box)
 
-		var l := Label.new()
-		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		l.add_theme_font_size_override("font_size", 64)
-		l.add_theme_constant_override("outline_size", 12)
-		l.add_theme_font_override("font", preload("res://assets/fonts/Robot Crush.otf"))
+		box.add_child(PowerUpIcon.new(type, ICON_SIZE))
 
-		row.add_child(l)
-		box.add_child(row)
+		var timer_label := Label.new()
+		timer_label.theme_type_variation = &"PowerupTimerLabel"
+		timer_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		timer_label.custom_minimum_size = Vector2(104, 0)
+		timer_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		box.add_child(timer_label)
 
-		powerup_rows[type] = {"row": row, "label": l}
+		powerup_box.add_child(row)
+		powerup_rows[type] = {"row": row, "label": timer_label}
 
 
 func _on_zone_changed(zone_name: String) -> void:
@@ -240,11 +225,11 @@ func _on_zone_changed(zone_name: String) -> void:
 		zone_tween.kill()
 
 	zone_label.text = "¡Pirata llega a %s!" % zone_name
-	zone_label.modulate.a = 0.0
-	zone_label.show()
+	zone_banner.modulate.a = 0.0
+	zone_banner.show()
 
 	zone_tween = create_tween()
-	zone_tween.tween_property(zone_label, "modulate:a", 1.0, 0.5)
-	zone_tween.tween_interval(2.5)
-	zone_tween.tween_property(zone_label, "modulate:a", 0.0, 0.8)
-	zone_tween.tween_callback(zone_label.hide)
+	zone_tween.tween_property(zone_banner, "modulate:a", 1.0, 0.35)
+	zone_tween.tween_interval(2.2)
+	zone_tween.tween_property(zone_banner, "modulate:a", 0.0, 0.6)
+	zone_tween.tween_callback(zone_banner.hide)

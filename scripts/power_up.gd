@@ -21,6 +21,13 @@ var visual: Node3D
 
 
 func _ready() -> void:
+	var id := PowerUps.id_for_index(type)
+	if id == "" or not MODELS.has(type) or not SCALES.has(type):
+		push_warning("PowerUp: tipo inválido: %s" % str(type))
+		visible = false
+		set_process(false)
+		set_deferred("monitoring", false)
+		return
 	visual = Node3D.new()
 	add_child(visual)
 
@@ -44,11 +51,14 @@ func _process(delta: float) -> void:
 
 
 func _on_body_entered(body: Node3D) -> void:
-	if body.is_in_group("player"):
-		AudioManager.play(["powerup_magnet", "powerup_chili", "powerup_fly"][type])
-		GameManager.activate_powerup(["magnet", "chili", "fly"][type])
-		# El tramo conserva la propiedad del nodo y lo devuelve al pool al reciclarse.
-		pool_release.call_deferred()
+	if not visible or not body.is_in_group("player"):
+		return
+	var id := PowerUps.id_for_index(type)
+	if id == "":
+		return
+	GameManager.activate_powerup(id)
+	# El tramo conserva la propiedad del nodo y lo devuelve al pool al reciclarse.
+	pool_release.call_deferred()
 
 
 func pool_acquire() -> void:

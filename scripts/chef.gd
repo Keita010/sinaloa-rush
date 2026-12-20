@@ -21,13 +21,19 @@ var current_anim := ""
 func _ready() -> void:
 	if player:
 		global_position = Vector3(player.global_position.x, 0.0, player.global_position.z + FAR_DISTANCE)
-		anim_player = find_child("AnimationPlayer", true, false) as AnimationPlayer
+	anim_player = find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if anim_player:
 		for anim_name in anim_player.get_animation_list():
 			if anim_name != "RESET" and not ANIM_FILES.has(str(anim_name)):
 				run_anim = anim_name
 				break
-		_load_extra_animations()
+		AnimationLoader.add_missing_animations(
+			anim_player,
+			ANIM_FILES,
+			{"idle": Animation.LOOP_LINEAR},
+			true,
+			true
+		)
 		if run_anim != "" and anim_player.has_animation(run_anim):
 			anim_player.get_animation(run_anim).loop_mode = Animation.LOOP_LINEAR
 		GameManager.game_over.connect(_on_game_over)
@@ -53,59 +59,6 @@ func _process(delta: float) -> void:
 			anim_player.speed_scale = clampf(speed_ratio, 1.0, 2.0)
 		else:
 			anim_player.speed_scale = 1.0
-
-
-func _load_extra_animations() -> void:
-	var root := anim_player.get_node(anim_player.root_node)
-	var skeletons := root.find_children("*", "Skeleton3D", true, false)
-	if skeletons.is_empty():
-		push_warning("El chef no tiene Skeleton3D")
-		return
-	var skeleton_path := root.get_path_to(skeletons[0])
-	var lib := anim_player.get_animation_library("")
-
-	for key in ANIM_FILES:
-		if lib.has_animation(key):
-			continue
-		var found := _extract_animation(ANIM_FILES[key])
-		if found == null:
-			push_warning("No se encontró animación en: " + key)
-			continue
-		var copy := found.duplicate() as Animation
-		for i in range(copy.get_track_count() - 1, -1, -1):
-			var bone := copy.track_get_path(i).get_concatenated_subnames()
-			if bone == "":
-				continue
-			if (
-				bone.ends_with("Hips")
-				and copy.track_get_type(i) in [Animation.TYPE_ROTATION_3D, Animation.TYPE_POSITION_3D]
-			):
-				copy.remove_track(i)
-				continue
-			copy.track_set_path(i, NodePath("%s:%s" % [skeleton_path, bone]))
-		copy.loop_mode = Animation.LOOP_LINEAR if key == "idle" else Animation.LOOP_NONE
-		lib.add_animation(key, copy)
-
-
-func _extract_animation(res: Resource) -> Animation:
-	if res is Animation:
-		return res
-	if res is AnimationLibrary:
-		for anim_name in (res as AnimationLibrary).get_animation_list():
-			if anim_name != "RESET":
-				return (res as AnimationLibrary).get_animation(anim_name)
-	if res is PackedScene:
-		var instance := (res as PackedScene).instantiate()
-		var source := instance.find_child("AnimationPlayer", true, false) as AnimationPlayer
-		var result: Animation = null
-		if source:
-			for anim_name in source.get_animation_list():
-				if anim_name != "RESET":
-					result = source.get_animation(anim_name)
-					break
-		instance.free()
-		return result
-	return null
 
 
 func _play(anim_name: String) -> void:

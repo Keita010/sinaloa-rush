@@ -2,7 +2,9 @@ class_name LoadingScreen
 extends Control
 
 const LOADING_SCENE := "res://scenes/ui/loading_screen.tscn"
+const MENU_SCENE := "res://scenes/ui/main_menu.tscn"
 const MIN_TIME := 1.0
+const FAIL_RETURN_TIME := 1.5
 
 static var target_path := ""
 
@@ -13,6 +15,7 @@ var elapsed := 0.0
 var real_progress := 0.0
 var shown_progress := 0.0
 var finished := false
+var failing := false
 
 
 static func go_to(tree: SceneTree, path: String) -> void:
@@ -24,11 +27,11 @@ func _ready() -> void:
 	theme = UITheme.build()
 	bar.max_value = 100.0
 	label.text = "Cargando"
+	if target_path == "" or not ResourceLoader.exists(target_path):
+		_fail("No se pudo cargar la escena")
+		return
 	if ResourceLoader.load_threaded_request(target_path) != OK:
-		push_error("No se pudo iniciar la carga: " + target_path)
-		label.text = "No se pudo cargar la escena"
-		finished = true
-		set_process(false)
+		_fail("No se pudo cargar la escena")
 
 
 func _process(delta: float) -> void:
@@ -45,10 +48,7 @@ func _process(delta: float) -> void:
 		ResourceLoader.THREAD_LOAD_LOADED:
 			real_progress = 1.0
 		_:
-			push_error("No se pudo cargar: " + target_path)
-			label.text = "No se pudo cargar la escena"
-			finished = true
-			set_process(false)
+			_fail("No se pudo cargar la escena")
 			return
 
 	shown_progress = move_toward(shown_progress, real_progress, delta * 1.5)
@@ -62,7 +62,27 @@ func _process(delta: float) -> void:
 		finished = true
 		var scene := ResourceLoader.load_threaded_get(target_path) as PackedScene
 		if scene == null:
-			push_error("El recurso cargado no es una escena: " + target_path)
-			label.text = "No se pudo cargar la escena"
+			_fail("No se pudo cargar la escena")
 			return
+		target_path = ""
 		get_tree().change_scene_to_packed(scene)
+
+
+## Un fallo no deja al jugador atrapado: muestra el error y vuelve al menú.
+func _fail(message: String) -> void:
+	if failing:
+		return
+	failing = true
+	finished = true
+	label.text = message
+	set_process(false)
+	push_error("No se pudo cargar la escena: " + target_path)
+	target_path = ""
+	var tree := get_tree()
+	if tree != null:
+		tree.create_timer(FAIL_RETURN_TIME).timeout.connect(_return_to_menu)
+
+
+func _return_to_menu() -> void:
+	if is_inside_tree():
+		get_tree().change_scene_to_file(MENU_SCENE)

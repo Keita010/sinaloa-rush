@@ -14,6 +14,7 @@ var start_ms := 0
 
 
 func _ready() -> void:
+	theme = UITheme.build()
 	start_ms = Time.get_ticks_msec()
 	team_image.modulate.a = 0.0
 	var tween := create_tween()

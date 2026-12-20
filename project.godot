@@ -25,6 +25,7 @@ GameManager="*uid://cbbgyeii78uf1"
 SettingsManager="*uid://bxpji227mc5dx"
 AudioManager="*uid://ci55nrtslrc57"
 MusicManager="*uid://cjvxi1n0644re"
+GameFlow="*res://autoload/game_flow.gd"
 
 [display]
 
@@ -84,6 +85,6 @@ pointing/emulate_touch_from_mouse=true
 
 [rendering]
 
-rendering_device/driver.windows="d3d12"
+rendering_device/driver.windows="vulkan"
 renderer/rendering_method="mobile"
 textures/vram_compression/import_etc2_astc=true

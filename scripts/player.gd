@@ -45,6 +45,10 @@ var air_lane := 1
 var air_distance := 0.0
 var air_count := 0
 var sushi_pool: ObjectPool
+var _tutorial_timer: Timer
+var _hint_shown := false
+
+@export var pools: PoolSet
 
 @onready var collision: CollisionShape3D = $CollisionShape3D
 @onready var visual: Node3D = $Visual
@@ -59,7 +63,12 @@ func _ready() -> void:
 	car.rotation_degrees.y = -90.0
 	car_visual.add_child(car)
 
-	get_tree().create_timer(0.5).timeout.connect(func(): add_child(TutorialHint.new()))
+	_tutorial_timer = Timer.new()
+	_tutorial_timer.one_shot = true
+	_tutorial_timer.wait_time = 0.5
+	_tutorial_timer.timeout.connect(_show_tutorial_hint)
+	add_child(_tutorial_timer)
+	_tutorial_timer.start()
 	smoke = SMOKE_SCENE.instantiate() as GPUParticles3D
 	smoke.position = SMOKE_POSITION
 	smoke.emitting = false
@@ -79,9 +88,19 @@ func _ready() -> void:
 
 	anim_player = visual.find_child("AnimationPlayer", true, false) as AnimationPlayer
 	if anim_player:
-		_load_extra_animations()
-		anim_player.get_animation(RUN_ANIM).loop_mode = Animation.LOOP_LINEAR
+		AnimationLoader.add_missing_animations(
+			anim_player,
+			ANIM_FILES,
+			{"drive": Animation.LOOP_LINEAR, RUN_ANIM: Animation.LOOP_LINEAR}
+		)
 	GameManager.player_hit.connect(_on_player_hit)
+
+
+func _show_tutorial_hint() -> void:
+	if _hint_shown or not is_inside_tree() or GameManager.is_game_over:
+		return
+	_hint_shown = true
+	add_child(TutorialHint.new())
 
 
 func _process(delta: float) -> void:
@@ -143,6 +162,7 @@ func _physics_process(delta: float) -> void:
 
 func _input(event: InputEvent) -> void:
 	if GameManager.is_game_over or get_tree().paused:
+		is_swiping = false
 		return
 	if event is InputEventScreenTouch:
 		is_swiping = event.pressed
@@ -218,47 +238,7 @@ func _spawn_air_sushis(delta: float) -> void:
 		sushi.global_position = Vector3(x, y, z)
 
 
-func _load_extra_animations() -> void:
-	var lib := anim_player.get_animation_library("")
-	for key in ANIM_FILES:
-		if lib.has_animation(key):
-			continue
-		var res: Resource = ANIM_FILES[key]
-		var found: Animation = null
-		var instance: Node = null
-
-		var scene := res as PackedScene
-		var source_lib := res as AnimationLibrary
-		var direct := res as Animation
-		if direct:
-			found = direct
-		elif scene:
-			instance = scene.instantiate()
-			var source := instance.find_child("AnimationPlayer", true, false) as AnimationPlayer
-			if source:
-				for anim_name in source.get_animation_list():
-					if anim_name != "RESET":
-						found = source.get_animation(anim_name)
-						break
-		elif source_lib:
-			for anim_name in source_lib.get_animation_list():
-				if anim_name != "RESET":
-					found = source_lib.get_animation(anim_name)
-					break
-
-		if found:
-			if key == "drive":
-				found.loop_mode = Animation.LOOP_LINEAR
-			lib.add_animation(key, found)
-		else:
-			push_warning("No se encontró animación en: " + key)
-
-		if instance:
-			instance.free()
-
-
 func _on_player_hit() -> void:
-	AudioManager.play("hit")
 	if anim_player and anim_player.has_animation("hit"):
 		hit_anim_timer = minf(anim_player.get_animation("hit").length, 1.0)
 
@@ -281,6 +261,8 @@ func _update_animation() -> void:
 
 	if not anim_player.has_animation(wanted):
 		wanted = RUN_ANIM
+	if not anim_player.has_animation(wanted):
+		return
 
 	if wanted != current_anim:
 		current_anim = wanted
@@ -299,6 +281,8 @@ func _update_animation() -> void:
 
 
 func _get_sushi_pool() -> ObjectPool:
+	if sushi_pool == null and pools != null:
+		sushi_pool = pools.get_pool(PoolSet.SUSHI_KEY)
 	if sushi_pool == null:
 		var tm := get_tree().get_first_node_in_group("track_manager")
 		if tm:
